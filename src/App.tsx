@@ -1,305 +1,180 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { CATALOG, CONTACTS, CONTRIBUTIONS, getStats, GITHUB, NAV, OTHER_PROJECTS, STACK, TELEGRAM } from './data'
 import Terminal from './Terminal'
-import {
-  NAV,
-  DOING,
-  STACK,
-  PROJECT_URL,
-  PROJECT_TAGS,
-  PROJECT_POINTS,
-  OTHER_PROJECTS,
-  getStats,
-} from './data'
+import Scene from './Scene'
+import Icon from './Icon'
 
-const CARD_GLOW =
-  'transition-all duration-300 hover:border-emerald-500/40 hover:shadow-[0_0_30px_-10px_rgba(16,185,129,0.35)]'
+const stats = getStats()
 
-function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [shown, setShown] = useState(false)
-
+function Header({ openTerminal }: { openTerminal: () => void }) {
+  const [menu, setMenu] = useState(false)
+  const [scrolled, setScrolled] = useState(window.scrollY > 24)
+  const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShown(true)
-          io.disconnect()
-        }
-      },
-      { threshold: 0.1, rootMargin: '0px 0px -10% 0px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
+    const update = () => setScrolled(window.scrollY > 24)
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && menu) {
+        setMenu(false)
+        trigger.current?.focus()
+      }
+    }
+    const outside = (e: Event) => {
+      if (!(e.target instanceof Element && e.target.closest('header'))) setMenu(false)
+    }
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('keydown', close)
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('keydown', close)
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+    }
+  }, [menu])
 
   return (
-    <div ref={ref} className={`reveal ${shown ? 'reveal-in' : ''} ${className}`}>
-      {children}
-    </div>
+    <header className={scrolled || menu ? 'solid' : ''}>
+      <div className="shell header">
+        <a href="#top" className="logo" onClick={() => setMenu(false)}><img alt="" src="/fox.svg" width="39" height="36" />WarLikeLaux</a>
+        <button ref={trigger} className="menu" aria-label="Меню" aria-expanded={menu} aria-controls="navigation" onClick={() => setMenu(!menu)}>
+          <Icon name={menu ? 'close' : 'menu'} />
+        </button>
+        <nav className={menu ? 'open' : ''} id="navigation" aria-label="Навигация по портфолио">
+          {NAV.map(({ href, label }) => <a key={href} href={href} onClick={() => setMenu(false)}>{label}</a>)}
+        </nav>
+        <button className="terminal-button" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" onClick={() => { setMenu(false); openTerminal() }}>
+          <Icon name="terminal" />Терминал
+        </button>
+      </div>
+    </header>
   )
 }
 
-function Heading({ id, children }: { id?: string; children: ReactNode }) {
+function Intro() {
   return (
-    <h2 id={id} className="mb-8 scroll-mt-24 font-mono text-sm text-emerald-400">
-      <span className="text-zinc-600">#</span> {children}
-    </h2>
+    <section className="hero" id="top" aria-labelledby="name">
+      <Scene />
+      <div className="shell intro">
+        <div className="role"><span aria-hidden="true">&gt;</span> PHP Backend Developer<span className="caret" aria-hidden="true">_</span></div>
+        <h1 id="name">Евгений<br />Федотов</h1>
+        <p>Разрабатываю бэкенд для <span className="nowrap">интернет-магазинов</span>, CRM и <span className="nowrap">PIM-систем</span>. Ускоряю запросы и&nbsp;привожу в&nbsp;порядок легаси.</p>
+        <div className="actions">
+          <a className="button primary" href={TELEGRAM}><Icon name="telegram" /><span><span className="lead">Написать в </span>Telegram</span></a>
+          <a className="button github" href={GITHUB}><Icon name="github" />GitHub</a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function About({ openTerminal }: { openTerminal: () => void }) {
+  return (
+    <section id="about" className="shell section about">
+      <div>
+        <h2>Обо мне</h2>
+        <p>Начинал с техподдержки и настройки серверов. Сейчас пишу на PHP, в основном на Yii2 и Laravel. Люблю задачи, где сначала приходится разобраться, почему система ведёт себя именно так.</p>
+        <p>Выношу бизнес-логику из контроллеров, покрываю её тестами и обновляю проекты с PHP 5.6 до 8.x через Rector. Разбираю N+1, настраиваю кеширование в Redis и сброс кеша через RabbitMQ.</p>
+        <div className="experience">
+          <span><b>{stats.yearsInIT}+</b> лет в IT</span>
+          <span><b>{stats.yearsInDev}+</b> лет в разработке</span>
+        </div>
+      </div>
+      <button className="workshop" onClick={openTerminal} aria-haspopup="dialog">
+        <img src="/scenes/workshop.webp" width="1200" height="800" loading="lazy" alt="" />
+        <span><Icon name="terminal" />Открыть терминал</span>
+      </button>
+    </section>
+  )
+}
+
+function Stack() {
+  return (
+    <section id="stack" className="shell section stack">
+      <div><h2>Стек</h2><p>Для локальной разработки собираю окружение в Docker, для сборки и проверок использую GitLab CI/CD. Критичные участки проверяю мутационными тестами.</p></div>
+      <dl>
+        {STACK.map(group => <div key={group.label}>
+          <dt>{group.label}</dt>
+          <dd>{group.items.join(' · ')}</dd>
+        </div>)}
+      </dl>
+    </section>
+  )
+}
+
+function Projects() {
+  return (
+    <section id="projects" className="shell section projects">
+      <h2>Проекты</h2>
+      <article className="catalog">
+        <img src="/scenes/library.webp" alt="" width="1100" height="733" loading="lazy" />
+        <div>
+          <span className="tech">PHP 8.5 · Yii2 · DDD · CQS</span>
+          <h3>Каталог книг</h3>
+          <p>В проекте {CATALOG} показал, как отделить доменную логику от фреймворка. Каталог работает с MySQL и PostgreSQL. Поиск сочетает FullText и LIKE, а уведомления уходят асинхронно через доменные события.</p>
+          <p className="coverage">Покрытие тестами 100% · MSI 100%</p>
+          <a className="inline-link" href={GITHUB + '/' + CATALOG}>Код на GitHub <Icon name="external" /></a>
+        </div>
+      </article>
+      <div className="project-list">
+        {OTHER_PROJECTS.map(p => (
+          <details key={p.name} name="project">
+            <summary><h3>{p.name}</h3><span>{p.desc}</span><small>{p.lang}</small></summary>
+            <div className="project-notes">
+              <p>{p.detail}</p>
+              <a className="inline-link" href={GITHUB + '/' + p.name}>Код на GitHub <Icon name="external" /></a>
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
   )
 }
 
 function App() {
-  const stats = useMemo(getStats, [])
+  const terminal = useRef<HTMLDialogElement>(null)
+  function openTerminal() {
+    terminal.current?.showModal()
+    terminal.current?.querySelector('input')?.focus({ preventScroll: true })
+  }
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') {
+        e.preventDefault()
+        if (terminal.current?.open) terminal.current.close()
+        else openTerminal()
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
 
   return (
-    <div className="relative min-h-screen bg-[#0a0a0b] text-zinc-300 antialiased selection:bg-emerald-500/30">
-      {/* живой фон: тех-паттерн + свечение */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-[url('/bg.png')] bg-cover bg-center bg-fixed opacity-10" />
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-glow" />
-
-      {/* nav */}
-      <header className="sticky top-0 z-50 border-b border-zinc-900 bg-[#0a0a0b]/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <a href="#top" className="font-mono text-sm text-zinc-200 transition-colors hover:text-emerald-400">
-            <span className="text-emerald-400">~/</span>WarLikeLaux
-          </a>
-          <nav className="hidden items-center gap-7 font-mono text-sm sm:flex">
-            {NAV.map((n) => (
-              <a key={n.label} href={n.href} className="text-zinc-500 transition-colors hover:text-emerald-400">
-                {n.label}
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <a
-              href="https://github.com/WarLikeLaux"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group hidden items-center gap-1.5 rounded-md border border-zinc-700 px-3 py-1.5 font-mono text-xs text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100 sm:inline-flex"
-            >
-              <svg className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2z" />
-              </svg>
-              github
-            </a>
-            <a
-              href="https://t.me/teagamesen"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 px-3 py-1.5 font-mono text-xs text-emerald-400 transition-colors hover:bg-emerald-500/10"
-            >
-              <svg className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
-              </svg>
-              telegram
-            </a>
+    <>
+      <Header openTerminal={openTerminal} />
+      <main>
+        <Intro />
+        <About openTerminal={openTerminal} />
+        <Stack />
+        <Projects />
+        <section id="opensource" className="shell section open-source">
+          <h2>Open source</h2>
+          <div>
+            <h3><Icon name="branch" />yiisoft/yii2</h3>
+            <p>В самом Yii2 исправляю ошибки, добавляю тесты и уточняю документацию. Историю правок и обсуждения с командой можно посмотреть на GitHub.</p>
+            <a className="inline-link" href={CONTRIBUTIONS}>Мои пул-реквесты <Icon name="external" /></a>
           </div>
-        </div>
-      </header>
-
-      <main id="top" className="relative z-10 mx-auto max-w-6xl px-6">
-
-        {/* hero */}
-        <section className="flex flex-col gap-10 py-8 md:flex-row md:items-center md:gap-12 md:py-16">
-          <div className="flex-1">
-            <p className="font-mono text-sm text-emerald-400">PHP backend developer</p>
-            <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight text-zinc-50 md:text-6xl">
-              Евгений<br />Федотов
-            </h1>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-zinc-400">
-              Делаю серверную часть для интернет-магазинов, CRM и PIM-систем — чистая
-              архитектура, тесты и легаси, приведённый в порядок.
-            </p>
-            <div className="mt-8 hidden flex-wrap gap-3 sm:flex">
-              <a
-                href="https://t.me/teagamesen"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 rounded-md bg-emerald-500 px-5 py-2.5 font-mono text-sm font-medium text-zinc-950 transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-400 hover:shadow-[0_10px_28px_-10px_rgba(16,185,129,0.7)] active:translate-y-0"
-              >
-                <svg
-                  className="h-4 w-4 transition-transform duration-300 group-hover:rotate-12"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden
-                >
-                  <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
-                </svg>
-                написать в telegram
-              </a>
-              <a
-                href="https://github.com/WarLikeLaux"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 rounded-md border border-zinc-700 px-5 py-2.5 font-mono text-sm text-zinc-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:text-zinc-100 active:translate-y-0"
-              >
-                <svg
-                  className="h-4 w-4 transition-transform duration-300 group-hover:rotate-12"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden
-                >
-                  <path
-                    fillRule="evenodd"
-                    clipRule="evenodd"
-                    d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"
-                  />
-                </svg>
-                смотреть код
-              </a>
-            </div>
-          </div>
-
-          <div className="w-full max-w-md flex-1">
-            <Terminal stats={stats} />
-            <p className="mt-3 text-center font-mono text-xs text-zinc-600">
-              терминал живой — попробуй <span className="text-zinc-400">help</span>
-            </p>
-          </div>
-        </section>
-
-        {/* about */}
-        <section className="border-t border-zinc-900 py-8 md:py-14">
-          <Reveal>
-            <Heading id="about">about</Heading>
-            <p className="max-w-3xl text-lg leading-relaxed text-zinc-400">
-              Девять лет в IT: начинал с техподдержки и серверов, теперь пишу бэкенд для
-              интернет-магазинов, CRM и PIM-систем. Люблю наводить порядок в легаси —
-              вынести логику из распухших контроллеров и закрыть тестами то, что раньше
-              боялись трогать.
-            </p>
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {DOING.map((d) => (
-                <div key={d.title} className={`rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 ${CARD_GLOW}`}>
-                  <h3 className="font-mono text-sm text-zinc-100">
-                    <span className="mr-2 text-emerald-500/80">›</span>{d.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{d.text}</p>
-                </div>
-              ))}
-            </div>
-          </Reveal>
-        </section>
-
-        {/* stack */}
-        <section className="border-t border-zinc-900 py-8 md:py-14">
-          <Reveal>
-            <Heading id="stack">stack</Heading>
-            <div className="space-y-6">
-              {STACK.map((group) => (
-                <div key={group.label} className="flex flex-col gap-2.5 sm:flex-row sm:gap-6">
-                  <div className="w-full shrink-0 font-mono text-xs uppercase tracking-wider text-zinc-600 sm:w-56 sm:pt-1.5">
-                    {group.label}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {group.items.map((item) => (
-                      <span
-                        key={item}
-                        className="rounded border border-zinc-800 bg-zinc-900/40 px-3 py-1 font-mono text-sm text-zinc-300 transition-colors hover:border-emerald-500/40 hover:text-emerald-300"
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Reveal>
-        </section>
-
-        {/* projects */}
-        <section className="border-t border-zinc-900 py-8 md:py-14">
-          <Reveal>
-            <Heading id="projects">projects</Heading>
-
-            <a
-              href={PROJECT_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`group block rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 md:p-8 ${CARD_GLOW}`}
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <span className="font-mono text-xl font-semibold text-zinc-50 transition-colors group-hover:text-emerald-400">
-                    yii2-book-catalog
-                  </span>
-                  <p className="mt-2 text-sm text-zinc-500">
-                    Показательный проект: как я делаю чистую архитектуру на Yii 2.
-                  </p>
-                </div>
-                <span className="shrink-0 self-start rounded-md border border-zinc-700 px-3.5 py-2 font-mono text-xs text-zinc-300 transition-colors group-hover:border-emerald-500/50 group-hover:text-emerald-400">
-                  GitHub →
-                </span>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {PROJECT_TAGS.map((tag) => (
-                  <span key={tag} className="rounded border border-zinc-700 px-2 py-0.5 font-mono text-xs text-zinc-400">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <ul className="mt-6 grid gap-3 text-sm leading-relaxed text-zinc-400 sm:grid-cols-2">
-                {PROJECT_POINTS.map((point) => (
-                  <li key={point} className="flex gap-3">
-                    <span className="select-none font-mono text-emerald-500/70">▍</span>
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </a>
-
-            <p className="mt-8 mb-5 font-mono text-xs uppercase tracking-wider text-zinc-600">
-              ещё на github
-            </p>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {OTHER_PROJECTS.map((p) => (
-                <a
-                  key={p.name}
-                  href={p.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`group rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 ${CARD_GLOW}`}
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-mono text-sm text-zinc-200 transition-colors group-hover:text-emerald-400">
-                      {p.name}
-                    </span>
-                    <span className="font-mono text-xs text-zinc-600">{p.lang}</span>
-                  </div>
-                  <p className="mt-1.5 text-sm text-zinc-400">{p.desc}</p>
-                </a>
-              ))}
-            </div>
-          </Reveal>
-        </section>
-
-        {/* open-source */}
-        <section className="border-t border-zinc-900 py-8 md:py-14">
-          <Reveal>
-            <Heading id="opensource">open-source</Heading>
-            <a
-              href="https://github.com/yiisoft/yii2/pulls?q=author%3AWarLikeLaux"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`group flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 ${CARD_GLOW}`}
-            >
-              <div>
-                <span className="font-mono text-lg font-semibold text-zinc-50 transition-colors group-hover:text-emerald-400">
-                  yiisoft/yii2
-                </span>
-                <p className="mt-2 text-sm text-zinc-400">
-                  Контрибьючу во фреймворк: тесты, документация, фиксы.
-                </p>
-              </div>
-              <span className="shrink-0 self-center font-mono text-xs text-zinc-400 transition-colors group-hover:text-emerald-400">
-                мои PR →
-              </span>
-            </a>
-          </Reveal>
         </section>
       </main>
-    </div>
+      <footer>
+        <div className="shell">
+          <h2>Связаться со мной</h2>
+          <div className="socials">{CONTACTS.map(({ href, label }) => <a href={href} key={href}>{label}<Icon name="external" /></a>)}</div>
+          <div className="credits"><span>© {new Date().getFullYear()} Евгений Федотов</span><a href="#top">Наверх <Icon name="up" /></a></div>
+        </div>
+      </footer>
+      <Terminal ref={terminal} stats={stats} />
+    </>
   )
 }
 

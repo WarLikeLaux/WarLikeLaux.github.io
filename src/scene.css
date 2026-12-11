@@ -1,0 +1,119 @@
+.scene, .sky, .scene::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene {
+  z-index: -1;
+  overflow: hidden;
+  background: #101232;
+  transition: background 1s;
+}
+.scene[data-night=true] { background: #030b21; }
+.vista {
+  position: absolute;
+  width: max(100%, 1250px);
+  aspect-ratio: 2;
+  bottom: min(0px, (100% - 50vw - 46px) * .78);
+  left: 50%;
+  translate: -50%;
+  mask-image: linear-gradient(transparent, black 5%);
+}
+.vista img { width: 100%; height: auto; position: absolute; inset: 0; }
+.vista img + img { opacity: 0; transition: opacity 1s; }
+.scene[data-night=true] img + img { opacity: 1; }
+.scene::after {
+  content: '';
+  background:
+    linear-gradient(90deg, #090b22a8 0%, #090b2280 25%, #090b2200 61%),
+    linear-gradient(180deg, #06091b6b, transparent 19%, transparent 76%, var(--bg) 100%);
+}
+.beacon {
+  position: absolute;
+  top: 6.1%;
+  left: 83.5%;
+  width: .45%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: #fff1d0;
+  box-shadow: 0 0 6px 3px #ff241f, 0 0 24px 6px #f41d20;
+  animation: beacon 3.7s ease-out infinite;
+}
+.sky { z-index: 1; mask-image: linear-gradient(90deg, #0003 29%, black 57%); }
+.star, .firefly, .meteor { position: absolute; pointer-events: none; }
+.star { background: #fff; width: 2px; height: 2px; box-shadow: 0 0 5px 1px #e8ecff77; animation: twinkle ease-in-out infinite; }
+.star:nth-child(4n) { width: 3px; height: 3px; }
+.firefly { background: #ffcf6a; width: 3px; height: 3px; box-shadow: 0 0 8px 2px #ff9a3e8c; animation: drift linear infinite; }
+.meteor {
+  left: 65%;
+  top: 7%;
+  width: min(130px, 16vw);
+  height: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, #fff5de, #ffeac788 18%, transparent);
+  rotate: -26deg;
+  animation: shooting-star 13s 1.8s linear infinite;
+}
+@keyframes twinkle { 0%,100% { opacity: .14; } 55% { opacity: .95; } }
+@keyframes drift {
+  0%, 100% { opacity: 0; }
+  20%, 62% { opacity: .85; }
+  40%, 80% { opacity: .26; }
+  to { transform: translate(var(--drift), -85px); }
+}
+@keyframes beacon { 0%, 7%, 100% { opacity: 0; } 2% { opacity: 1; } }
+@keyframes shooting-star {
+  0% { opacity: 0; transform: translateX(0); }
+  1% { opacity: 1; }
+  6%, 100% { opacity: 0; transform: translateX(-24vw); }
+}
+
+.scene-bar, .controls, .sound, .phase, .scroll-cue { display: flex; align-items: center; }
+.scene-bar {
+  position: absolute;
+  bottom: clamp(32px, 5svh, 62px);
+  left: 0;
+  right: 0;
+  justify-content: space-between;
+  color: #e0dfed;
+  font-size: .94rem;
+  font-weight: 500;
+}
+.controls { gap: 14px; }
+.scroll-cue, .sound { gap: .75em; min-height: 46px; }
+.scroll-cue svg { width: 20px; color: var(--accent); animation: scroll-cue 3.5s ease infinite; }
+@keyframes scroll-cue { 60%,100% { translate: 0 0; } 80% { translate: 0 4px; } }
+.phase, .sound {
+  background: #0b0c1dbd;
+  backdrop-filter: blur(12px);
+  border: 1px solid #e6deff52;
+  border-radius: 30px;
+}
+.sound { padding-inline: 1.1em; }
+.sound svg, .phase svg { width: 19px; height: 19px; }
+.phase { padding: 4px; }
+.phase button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; }
+.phase button[aria-pressed=true] { background: var(--accent); color: #231325; }
+.phase button:last-child[aria-pressed=true] { background: #b6dcff; }
+.sound[aria-pressed=true], .sound:hover, .scroll-cue:hover, .phase button[aria-pressed=false]:hover { color: var(--accent); }
+
+@media (760px < width <= 1050px) {
+  .vista { width: 116%; bottom: 0; left: 47%; }
+  .scene::after { background: linear-gradient(90deg,#090b22d9,#090b2277 43%,transparent 73%), linear-gradient(transparent 78%,var(--bg)); }
+}
+@media (width <= 760px) {
+  .vista { width: clamp(694px, 208%, 1130px); left: 50%; translate: -69.6% 0; bottom: -6px; mask-image: linear-gradient(transparent 0%, black 22%); }
+  .scene::after { background: linear-gradient(transparent 80%, #090c19da 97%, var(--bg)); }
+  .scene-bar { bottom: 22px; font-size: .84rem; }
+  .scroll-cue span { display: none; }
+  .scroll-cue { width: 44px; }
+  .controls { gap: 10px; }
+  .phase button { width: 35px; height: 35px; }
+  .sound { min-height: 45px; }
+  .firefly:nth-child(even) { display: none; }
+  .star { opacity: .55; }
+  .star:nth-child(odd) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .firefly, .beacon { display: none; }
+}

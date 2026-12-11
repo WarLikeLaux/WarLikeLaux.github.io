@@ -1,50 +1,55 @@
 export const NAV = [
-  { label: 'about', href: '#about' },
-  { label: 'stack', href: '#stack' },
-  { label: 'projects', href: '#projects' },
-  { label: 'open-source', href: '#opensource' },
+  { label: 'Обо мне', href: '#about' },
+  { label: 'Стек', href: '#stack' },
+  { label: 'Проекты', href: '#projects' },
+  { label: 'Open source', href: '#opensource' },
 ]
 
+export const GITHUB = 'https://github.com/WarLikeLaux'
+export const TELEGRAM = 'https://t.me/teagamesen'
+export const CONTRIBUTIONS = 'https://github.com/yiisoft/yii2/pulls?q=author%3AWarLikeLaux'
 export const CONTACTS = [
-  { label: 'telegram', href: 'https://t.me/teagamesen' },
-  { label: 'github', href: 'https://github.com/WarLikeLaux' },
-  { label: 'codewars', href: 'https://www.codewars.com/users/WarLikeLaux' },
-  { label: 'stackoverflow', href: 'https://ru.stackoverflow.com/users/394231/warlikelaux' },
-  { label: 'leetcode', href: 'https://leetcode.com/u/WarLikeLaux/' },
-]
-
-export const DOING = [
-  { title: 'Легаси', text: 'Апгрейды PHP 5.6 → 8.x через Rector, выпиливание мёртвых зависимостей.' },
-  { title: 'Перфоманс', text: 'Redis-кэш с инвалидацией через RabbitMQ, разбор N+1, денормализация.' },
-  { title: 'Тесты', text: 'DI и сервисный слой, юнит/e2e, мутационное на критичных местах.' },
-  { title: 'Процесс', text: 'AI-assisted разработка, CI/CD на GitLab, единое Docker-окружение.' },
+  { label: 'Telegram', href: TELEGRAM },
+  { label: 'GitHub', href: GITHUB },
+  { label: 'Codewars', href: 'https://www.codewars.com/users/WarLikeLaux' },
+  { label: 'Stack Overflow', href: 'https://ru.stackoverflow.com/users/394231/warlikelaux' },
+  { label: 'LeetCode', href: 'https://leetcode.com/u/WarLikeLaux/' },
 ]
 
 export const STACK = [
-  { label: 'backend', items: ['PHP 8', 'Yii2', 'Laravel'] },
-  { label: 'базы · очереди · поиск', items: ['MySQL', 'PostgreSQL', 'Redis', 'Elasticsearch', 'RabbitMQ'] },
-  { label: 'frontend', items: ['jQuery', 'Vue 3', 'TypeScript', 'HTMX'] },
-  { label: 'css', items: ['Bootstrap 4/5', 'Tailwind'] },
-  { label: 'инфраструктура', items: ['Linux', 'Nginx', 'Docker', 'GitLab CI/CD'] },
-  { label: 'ai-инструменты', items: ['Claude Code', 'Codex', 'Google AI Studio'] },
+  { label: 'Бэкенд', items: ['PHP 8', 'Yii2', 'Laravel'] },
+  { label: 'Данные и очереди', items: ['MySQL', 'PostgreSQL', 'Redis', 'Elasticsearch', 'RabbitMQ'] },
+  { label: 'Фронтенд', items: ['jQuery', 'Vue 3', 'TypeScript', 'HTMX', 'Bootstrap 4/5', 'Tailwind CSS'] },
+  { label: 'Инфраструктура', items: ['Linux', 'Nginx', 'Docker', 'GitLab CI/CD'] },
+  { label: 'AI-инструменты', items: ['Claude Code', 'Codex', 'Google AI Studio'] },
 ]
 
-export const PROJECT_URL = 'https://github.com/WarLikeLaux/yii2-book-catalog'
-export const PROJECT_TAGS = ['PHP 8.5', '100% Coverage', '100% MSI', 'Clean Architecture', 'DDD + CQS']
-export const PROJECT_POINTS = [
-  'Чистая архитектура: слои изолированы от фреймворка',
-  'Гибридный поиск — FullText MySQL с откатом к LIKE',
-  'Мультибаза MySQL / PostgreSQL с транзакциями',
-  'Async fan-out для уведомлений через доменные события',
-]
-
+export const CATALOG = 'yii2-book-catalog'
 export const OTHER_PROJECTS = [
-  { name: 'yii2-saas-sandbox', desc: 'стенд высоконагруженной SaaS-архитектуры', lang: 'PHP', href: 'https://github.com/WarLikeLaux/yii2-saas-sandbox' },
-  { name: 'phew', desc: 'форматтер вьюшек Yii2', lang: 'Rust', href: 'https://github.com/WarLikeLaux/phew' },
-  { name: 'strike-v', desc: 'трекер привычек', lang: 'Vue', href: 'https://github.com/WarLikeLaux/strike-v' },
-  { name: 'leaas', desc: 'калькулятор стоимости жизни', lang: 'React', href: 'https://github.com/WarLikeLaux/leaas' },
-  { name: 'bullet-heaven-ecs', desc: 'браузерная игра на ECS', lang: 'TypeScript', href: 'https://github.com/WarLikeLaux/bullet-heaven-ecs' },
-  { name: 'smart-multi-timer', desc: 'мульти-таймер', lang: 'Python', href: 'https://github.com/WarLikeLaux/smart-multi-timer' },
+  {
+    name: 'yii2-saas-sandbox', lang: 'PHP', desc: 'Стенд для проверки SaaS под нагрузкой',
+    detail: 'Проверяю пагинацию на больших таблицах, изоляцию данных клиентов через PostgreSQL RLS и доставку событий через RabbitMQ. Для отказоустойчивости использую transactional outbox и идемпотентные обработчики.',
+  },
+  {
+    name: 'phew', lang: 'Rust', desc: 'Форматтер шаблонов Yii2',
+    detail: 'Разбирает HTML и PHP в одном файле, распознаёт виджеты Yii2 и переносит длинные строки. Можно настроить правила для проекта и обработать целую директорию.',
+  },
+  {
+    name: 'strike-v', lang: 'Vue', desc: 'Игровой трекер привычек',
+    detail: 'У каждой цели есть скала с запасом прочности. Выполненные действия разбивают её по частям, и прогресс видно без длинных списков задач.',
+  },
+  {
+    name: 'leaas', lang: 'React', desc: 'Калькулятор стоимости жизни',
+    detail: 'Приводит подписки, покупки и регулярные расходы к общей шкале. Можно сравнить, сколько они стоят в пересчёте на день, месяц и год.',
+  },
+  {
+    name: 'bullet-heaven-ecs', lang: 'TypeScript', desc: 'Браузерная игра на Three.js',
+    detail: 'Игра на выживание с архитектурой Entity Component System. Данные игровых объектов хранятся в компонентах, а движение и столкновения обрабатывают отдельные системы.',
+  },
+  {
+    name: 'smart-multi-timer', lang: 'Python', desc: 'Настольное приложение с таймерами',
+    detail: 'Несколько таймеров для повседневных задач и привычек. Позволяет следить за разными интервалами времени в одном окне.',
+  },
 ]
 
 const MILLISECONDS_PER_YEAR = 1000 * 60 * 60 * 24 * 365.25

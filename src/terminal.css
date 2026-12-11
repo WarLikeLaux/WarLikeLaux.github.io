@@ -1,0 +1,55 @@
+html:has(dialog[open]) { overflow: hidden; }
+.console {
+  margin: auto;
+  padding: 0;
+  background: #0e1122;
+  color: #e6e9ff;
+  width: min(94vw, 670px);
+  max-height: 94dvh;
+  border: 1px solid #444961;
+  border-radius: 16px;
+  box-shadow: 0 30px 90px #0008;
+  font: .94rem/1.65 var(--mono);
+  overscroll-behavior: contain;
+}
+.console[open] { animation: boot .22s ease-out; }
+.console::backdrop { background: #070817a6; backdrop-filter: blur(7px); }
+.console-title, .console form, .shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 24px;
+  border-block: 1px solid var(--line);
+}
+.console-title {
+  color: var(--accent);
+  background: #191c32;
+  border-top: 0;
+}
+.console-title h2 { font: 600 .95rem var(--mono); color: var(--white); letter-spacing: -.025em; }
+.console-title button, .console form button { display: grid; place-items: center; margin-left: auto; width: 40px; height: 40px; color: var(--muted); }
+.output {
+  height: clamp(110px, 42dvh, 360px);
+  padding: 20px 24px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--muted);
+  scrollbar-color: #45465f transparent;
+}
+.entry + .entry { margin-top: 1em; }
+.entry p { color: white; margin-bottom: 4px; }
+.console em, .console label { font-style: normal; color: var(--accent); }
+.console a { color: #91e3e1; text-decoration: underline; text-underline-offset: 3px; }
+.console input { flex: 1; min-width: 0; font-size: 16px; height: 44px; outline: 0; caret-color: var(--accent); }
+.console form:focus-within { border-color: #ffb26970; background: #171828; }
+.shortcuts { padding-block: 16px; gap: 8px; flex-wrap: wrap; border: 0; }
+.shortcuts button { font-size: .82rem; padding: 6px 10px; background: #23263e; border-radius: 6px; }
+.console button:hover { color: var(--accent); }
+@keyframes boot { from { opacity: 0; transform: scale(.975) translateY(8px); } }
+@media (width <= 550px) {
+  .console { font-size: .83rem; }
+  .console-title, .console form, .output, .shortcuts { padding-inline: 14px; }
+  .console-title h2 { font-size: .82rem; }
+  .shortcuts button { padding: 6px 9px; }
+}

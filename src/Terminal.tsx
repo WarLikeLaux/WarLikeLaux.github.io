@@ -1,198 +1,123 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { type Stats } from './data'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { CATALOG, CONTACTS, GITHUB, OTHER_PROJECTS, STACK, TELEGRAM, type Stats } from './data'
+import Icon from './Icon'
+import './terminal.css'
 
-type Line = { prompt?: boolean; text: ReactNode }
-
-const PROMPT = (
-  <>
-    <span className="hidden sm:inline">
-      <span className="text-emerald-400">WarLikeLaux</span>
-      <span className="text-zinc-600">@</span>
-      <span className="text-sky-400">portfolio</span>
-      <span className="text-zinc-600">:~</span>
-    </span>
-    <span className="text-emerald-400 sm:text-zinc-600">$</span>{' '}
-  </>
-)
-
-function sleep(ms: number) {
-  return new Promise<void>((resolve) => setTimeout(resolve, ms))
+const commands = {
+  whoami: 'Кто я',
+  stats: 'Опыт работы',
+  stack: 'Мои инструменты',
+  projects: 'Репозитории проектов',
+  contacts: 'Все контакты',
+  github: 'Профиль на GitHub',
+  telegram: 'Написать мне',
+  clear: 'Очистить экран',
+  exit: 'Закрыть терминал',
 }
 
-function link(href: string, text: string) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-emerald-400 underline-offset-2 hover:underline"
-    >
-      {text}
-    </a>
-  )
+function run(cmd: string, stats: Stats): ReactNode {
+  switch (cmd.toLowerCase()) {
+    case 'help':
+      return Object.entries(commands).map(([name, text]) => <div key={name}><em>{name.padEnd(11)}</em>{text}</div>)
+    case 'whoami':
+      return 'Евгений Федотов · PHP Backend Developer'
+    case 'stats':
+    case 'cat stats.json':
+    case 'cat stats':
+      return JSON.stringify({
+        exp_dev: stats.yearsInDev, exp_it: stats.yearsInIT, age: stats.age,
+        stack: ['PHP', 'Yii2', 'Laravel'], remote: true,
+      }, null, 2)
+    case 'ls':
+      return 'stats.json   projects/   contacts/'
+    case 'stack':
+      return STACK.map(s => <div key={s.label}><em>{s.label}</em>  {s.items.join(', ')}</div>)
+    case 'projects':
+    case 'ls projects':
+    case 'ls projects/':
+      return [CATALOG, ...OTHER_PROJECTS.map(p => p.name)].map(name => (
+        <div key={name}><a href={GITHUB + '/' + name}>{name}</a></div>
+      ))
+    case 'contacts':
+    case 'ls contacts':
+    case 'ls contacts/':
+      return CONTACTS.map(c => <div key={c.href}><a href={c.href}>{c.label}</a></div>)
+    case 'telegram':
+      return <a href={TELEGRAM}>{TELEGRAM}</a>
+    case 'github':
+      return <a href={GITHUB}>{GITHUB}</a>
+    case 'sudo':
+      return 'sudo: permission denied'
+    default:
+      return <>Неизвестная команда. Список команд по <em>help</em>.</>
+  }
 }
 
-export default function Terminal({ stats }: { stats: Stats }) {
-  const [history, setHistory] = useState<Line[]>([])
-  const [typed, setTyped] = useState('')
-  const [booting, setBooting] = useState(true)
+interface Props {
+  ref: RefObject<HTMLDialogElement | null>
+  stats: Stats
+}
+
+export default function Terminal({ ref, stats }: Props) {
+  const [lines, setLines] = useState(['whoami'])
   const [input, setInput] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
-  const scrollRef = useRef<HTMLDivElement>(null)
-
-  const statsJson = useMemo(
-    () => [
-      '{',
-      `  "exp_dev": ${stats.yearsInDev},`,
-      `  "age":     ${stats.age},`,
-      `  "stack":   ["PHP", "Yii2", "Laravel"],`,
-      `  "remote":  true`,
-      '}',
-    ],
-    [stats],
-  )
-
-  // boot sequence — печатает команды по буквам, выводит результат построчно
-  useEffect(() => {
-    let cancelled = false
-    const steps = [
-      { cmd: 'whoami', out: ['Евгений Федотов · PHP backend developer'] },
-      { cmd: 'cat stats.json', out: statsJson },
-    ]
-
-    async function run() {
-      await sleep(450)
-      if (cancelled) return
-      for (const step of steps) {
-        for (let i = 1; i <= step.cmd.length; i++) {
-          if (cancelled) return
-          setTyped(step.cmd.slice(0, i))
-          await sleep(55)
-        }
-        await sleep(220)
-        if (cancelled) return
-        setHistory((h) => [
-          ...h,
-          { prompt: true, text: step.cmd },
-          ...step.out.map((o) => ({ text: o })),
-        ])
-        setTyped('')
-        await sleep(320)
-      }
-      if (cancelled) return
-      setBooting(false)
-    }
-
-    run()
-    return () => {
-      cancelled = true
-    }
-  }, [statsJson])
+  const field = useRef<HTMLInputElement>(null)
+  const scroll = useRef<HTMLDivElement>(null)
+  const history = useRef<string[]>([])
+  const index = useRef(0)
 
   useEffect(() => {
-    const el = scrollRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [history, typed])
+    if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight
+  }, [lines])
 
-  useEffect(() => {
-    if (!booting) inputRef.current?.focus({ preventScroll: true })
-  }, [booting])
-
-  const handleCommand = useCallback((raw: string) => {
+  function submit(raw: string) {
     const cmd = raw.trim()
-    const out: Line[] = [{ prompt: true, text: cmd }]
-    const push = (lines: ReactNode[]) => lines.forEach((t) => out.push({ text: t }))
-
-    switch (cmd.toLowerCase()) {
-      case '':
-        break
-      case 'help':
-        push([
-          'whoami     Кто я',
-          'stats      Статы',
-          'telegram   Написать мне',
-          'github     Мой код',
-          'clear      Очистить экран',
-        ])
-        break
-      case 'whoami':
-        push(['Евгений Федотов · PHP backend developer'])
-        break
-      case 'stats':
-      case 'cat stats.json':
-      case 'cat stats':
-        push(statsJson)
-        break
-      case 'ls':
-        push(['stats.json'])
-        break
-      case 'telegram':
-        push([<>→ {link('https://t.me/teagamesen', 't.me/teagamesen')}</>])
-        break
-      case 'github':
-        push([<>→ {link('https://github.com/WarLikeLaux', 'github.com/WarLikeLaux')}</>])
-        break
-      case 'clear':
-        setHistory([])
-        return
-      case 'sudo':
-        push(['sudo: permission denied'])
-        break
-      default:
-        push([<span className="text-rose-400">command not found: {cmd}</span>])
+    if (!cmd) return
+    history.current = [...history.current.slice(-99), cmd]
+    index.current = history.current.length
+    setInput('')
+    if (cmd.toLowerCase() === 'exit') {
+      ref.current?.close()
+      return
     }
-
-    setHistory((h) => [...h, ...out])
-  }, [statsJson])
+    setLines(current => cmd.toLowerCase() === 'clear' ? [] : [...current.slice(-49), cmd])
+    if (matchMedia('(pointer: fine)').matches) field.current?.focus()
+  }
 
   return (
-    <div
-      className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50 shadow-2xl shadow-black/40 transition-colors focus-within:border-zinc-700"
-      onClick={() => !booting && inputRef.current?.focus({ preventScroll: true })}
-    >
-      <div className="flex items-center gap-2 border-b border-zinc-800 bg-zinc-900/80 px-4 py-3">
-        <span className="h-3 w-3 rounded-full bg-red-500/80" />
-        <span className="h-3 w-3 rounded-full bg-yellow-500/80" />
-        <span className="h-3 w-3 rounded-full bg-green-500/80" />
-        <span className="ml-2 min-w-0 truncate font-mono text-xs text-zinc-500">WarLikeLaux@portfolio: ~</span>
-      </div>
-
-      <div ref={scrollRef} className="h-72 overflow-x-hidden overflow-y-auto p-5 font-mono text-sm leading-relaxed">
-        {history.map((line, i) => (
-          <p key={i} className={line.prompt ? 'break-words text-zinc-200' : 'whitespace-pre-wrap break-words text-zinc-400'}>
-            {line.prompt ? <>{PROMPT}{line.text}</> : line.text}
-          </p>
-        ))}
-
-        {booting ? (
-          <p className="break-words text-zinc-200">
-            {PROMPT}{typed}
-            <span className="cursor-blink text-emerald-400">▊</span>
-          </p>
-        ) : (
-          <form
-            onSubmit={(e) => {
+    <dialog ref={ref} className="console" aria-labelledby="terminal-title"
+      onClick={e => {
+        if (e.target === e.currentTarget) ref.current?.close()
+      }}>
+      <div>
+        <div className="console-title">
+          <Icon name="terminal" /><h2 id="terminal-title">WarLikeLaux@portfolio</h2>
+          <button onClick={() => ref.current?.close()} aria-label="Закрыть терминал"><Icon name="close" /></button>
+        </div>
+        <div className="output" ref={scroll} role="log">
+          {lines.map((cmd, i) => <div className="entry" key={i}>
+            <p><em>$</em> {cmd}</p>
+            {run(cmd, stats)}
+          </div>)}
+        </div>
+        <form onSubmit={e => { e.preventDefault(); submit(input) }}>
+          <label htmlFor="command">$</label>
+          <input ref={field} id="command" aria-label="Команда терминала" autoComplete="off" autoCorrect="off"
+            autoCapitalize="none" spellCheck={false} value={input} maxLength={150}
+            placeholder="Введите help" onChange={e => setInput(e.target.value)}
+            onKeyDown={e => {
+              if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
               e.preventDefault()
-              handleCommand(input)
-              setInput('')
-            }}
-            className="flex"
-          >
-            <span className="shrink-0">{PROMPT}</span>
-            <input
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              className="ml-2 min-w-0 flex-1 bg-transparent text-zinc-200 caret-emerald-400 outline-none"
-              autoComplete="off"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-label="terminal input"
-            />
-          </form>
-        )}
+              index.current = Math.max(0, Math.min(history.current.length, index.current + (e.key === 'ArrowUp' ? -1 : 1)))
+              setInput(history.current[index.current] ?? '')
+            }} />
+          <button type="submit" aria-label="Выполнить команду"><Icon name="send" /></button>
+        </form>
+        <div className="shortcuts">
+          {['help', 'projects', 'stack', 'stats', 'contacts', 'clear'].map(cmd =>
+            <button type="button" key={cmd} onClick={() => submit(cmd)}>{cmd}</button>)}
+        </div>
       </div>
-    </div>
+    </dialog>
   )
 }
